@@ -1,3 +1,5 @@
+± is the population std (ddof=0) over the seeds (42, 1, 2).
+
 | split | landmarks | seeds | test accuracy | macro-F1 | n_train | n_test |
 |---|---|---|---|---|---|---|
 | block | norm | 3 | 96.97 ± 0.19 % | 96.66 ± 0.21 % | 44090 | 20254 |
@@ -7,6 +9,8 @@
 | block | raw+augadv | 3 | 95.92 ± 0.30 % | 95.55 ± 0.25 % | 44113 | 20256 |
 | random | norm | 3 | 98.91 ± 0.14 % | 98.79 ± 0.18 % | 47263 | 20256 |
 | random | raw | 3 | 98.94 ± 0.12 % | 98.83 ± 0.16 % | 47263 | 20256 |
+
+Held-out sets: ONE model per row (seed 42: runs/raw_block or runs/norm_block), not a 3-seed mean. 3-seed means are in robustness/summary.md (e.g. 5 signers 71.1, webcam 45.1 / 51.1 for raw).
 
 | held-out set | landmarks | n | accuracy | macro-F1 |
 |---|---|---|---|---|

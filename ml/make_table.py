@@ -10,7 +10,7 @@ for p in sorted(glob.glob("ml/runs/*/metrics.json")):
         continue
     rows[(m["split"], m["mode"])].append(m)
 
-lines = ["| split | landmarks | seeds | test accuracy | macro-F1 | n_train | n_test |", "|---|---|---|---|---|---|---|"]
+lines = ["± is the population std (ddof=0) over the seeds (42, 1, 2).", "", "| split | landmarks | seeds | test accuracy | macro-F1 | n_train | n_test |", "|---|---|---|---|---|---|---|"]
 for (split, mode), ms in sorted(rows.items()):
     acc = np.array([m["accuracy"] for m in ms]) * 100
     f1 = np.array([m["macro_f1"] for m in ms]) * 100
@@ -23,7 +23,7 @@ print("\n".join(lines))
 # --- external / held-out sets (single model per row; see ml/eval.py) -------------------------
 ext = sorted(glob.glob("ml/results/external_*/metrics.json") + glob.glob("ml/results/webcam_*/metrics.json"))
 if ext:
-    out = ["", "| held-out set | landmarks | n | accuracy | macro-F1 |", "|---|---|---|---|---|"]
+    out = ["", "Held-out sets: ONE model per row (seed 42: runs/raw_block or runs/norm_block), not a 3-seed mean. 3-seed means are in robustness/summary.md (e.g. 5 signers 71.1, webcam 45.1 / 51.1 for raw).", "", "| held-out set | landmarks | n | accuracy | macro-F1 |", "|---|---|---|---|---|"]
     for p in ext:
         name = os.path.basename(os.path.dirname(p)); m = json.load(open(p))
         out.append(f"| {name} | {name.split('_')[-1]} | {m['n']} | {m['accuracy']*100:.2f} % | {m.get('macro_f1',0)*100:.2f} % |")
