@@ -12,6 +12,8 @@ Real-time American Sign Language (ASL) fingerspelling recognition. A webcam fram
 > real webcam only about 45-53 %. Those are the numbers to trust. Full details: [Results](#results) and
 > [`docs/ROBUSTNESS.md`](docs/ROBUSTNESS.md).
 
+**Project page with an interactive results explorer and heatmaps:** <https://nischalk17.github.io/Sign2Voice_Final/> (source in [`site/`](site/), numbers generated from the committed run files by `python site/build_data.py`).
+
 ## What is trained here and what is not
 | Component | Status |
 |---|---|

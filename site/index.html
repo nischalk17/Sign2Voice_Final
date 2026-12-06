@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign2Voice: an honest evaluation of ASL fingerspelling recognition</title>
+<meta name="description" content="Sign2Voice: real-time ASL fingerspelling recognition from hand landmarks, with a leakage-aware evaluation and a robustness study. Results explorer, confusion-matrix heatmaps and limitations.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap bar">
+    <a class="brand" href="#top">Sign2Voice</a>
+    <nav>
+      <a href="#overview">Overview</a><a href="#how">How it works</a><a href="#results">Results explorer</a>
+      <a href="#heatmaps">Heatmaps</a><a href="#features">Features</a><a href="#limits">Limitations</a>
+      <a href="https://github.com/nischalk17/Sign2Voice_Final">Code</a>
+    </nav>
+    <button id="theme" class="ghost" aria-label="Toggle light / dark theme">Theme</button>
+  </div>
+</header>
+
+<main id="top">
+<section class="hero wrap">
+  <p class="kicker">Final Year Research Project · Nischal Dhoj Kunwar</p>
+  <h1>Real-time ASL fingerspelling, measured honestly.</h1>
+  <p class="lead">A webcam frame becomes 21 hand landmarks, a small 1D-CNN picks the letter, and the text is spoken aloud.
+  The first version reported <strong>99.15 %</strong>. This page shows what that number turned into once the evaluation
+  was made fair, and what happens when the model meets new people, a real webcam and adversarial noise.</p>
+  <div class="stats" id="stats"></div>
+</section>
+
+<section id="overview" class="wrap">
+  <h2>Overview</h2>
+  <div class="cols">
+    <div>
+      <h3>What the study found</h3>
+      <ol class="plain">
+        <li><b>The headline number was inflated.</b> The 99.15 % came from a <em>random</em> split of near-duplicate video frames. A leakage-aware block split gives <span class="v" data-k="block"></span>.</li>
+        <li><b>It does not generalise to new people or cameras.</b> Five other signers: <span class="v" data-k="ext"></span>. The author's own webcam: <span class="v" data-k="web"></span>.</li>
+        <li><b>Attacks are a second, separate weakness.</b> A white-box PGD attack at ε = 0.01 cuts the baseline to <span class="v" data-k="pgd0"></span>. Adversarial training restores it to <span class="v" data-k="pgd1"></span>.</li>
+        <li><b>Two defences fix two different problems.</b> Adversarial training stops the attack; rotation augmentation fixes 45° rotation. Neither closes the webcam gap.</li>
+      </ol>
+    </div>
+    <div>
+      <h3>What is trained here, and what is not</h3>
+      <table class="tbl small">
+        <tr><th>Component</th><th>Status</th></tr>
+        <tr><td>Landmark classifier, Conv1D CNN, <span id="params">589,852</span> parameters</td><td><b>Trained from scratch</b> in this repo</td></tr>
+        <tr><td>MediaPipe Hands</td><td>Pretrained by Google, unmodified</td></tr>
+        <tr><td>distilgpt2 (word suggestions)</td><td>Pretrained by Hugging Face, unmodified, not evaluated</td></tr>
+        <tr><td>Text-to-speech</td><td><code>pyttsx3</code> system voices</td></tr>
+      </table>
+      <p class="note">Dataset: Kaggle <a href="https://www.kaggle.com/datasets/grassknoted/asl-alphabet">ASL Alphabet</a> (grassknoted), 87,000 images, 28 classes used (A–Z, space, del). External test set: a second public ASL image set with 5 signers. Neither is redistributed here.</p>
+    </div>
+  </div>
+</section>
+
+<section id="how" class="wrap">
+  <h2>How it works</h2>
+  <div class="flow">
+    <div class="step"><span>1</span><b>Webcam frame</b><small>one image per frame</small></div>
+    <div class="arrow">→</div>
+    <div class="step"><span>2</span><b>MediaPipe Hands</b><small>21 landmarks × (x, y, z) = 63 numbers</small></div>
+    <div class="arrow">→</div>
+    <div class="step own"><span>3</span><b>1D-CNN</b><small>Conv1D 64 → Conv1D 128 → Dense 256 → Dropout 0.3 → Dense 28</small></div>
+    <div class="arrow">→</div>
+    <div class="step"><span>4</span><b>Stabilise</b><small>confidence threshold + majority vote over recent frames</small></div>
+    <div class="arrow">→</div>
+    <div class="step"><span>5</span><b>Text → speech</b><small>sentence builder, word suggestions, TTS</small></div>
+  </div>
+  <p class="note">Training: Adam, sparse cross-entropy, batch 128, 20 epochs, raw landmarks, three seeds (42, 1, 2) with identical splits per seed.
+  The <b>block split</b> cuts each class into contiguous blocks of image ids with a 25-id gap, so near-duplicate neighbouring frames never sit on both sides of the split.
+  Checked on the landmarks: neighbouring ids are far closer than random same-class pairs (median distance <span id="nd1">0.08</span> vs <span id="nd2">1.24</span>), and widening the gap to 100 changed accuracy by 0.4 points (one seed: <span id="gap"></span>).</p>
+  <h3>Threat model for the robustness study</h3>
+  <p>A white-box adversary adds a bounded perturbation (L<sub>∞</sub> or L<sub>2</sub>, in fractions of image width) to the 63-d landmark vector. This models a corrupted landmark stage. It is <b>not</b> a pixel-space or physical attack, and MediaPipe itself is not attacked. FGSM and PGD-20 (random start) run on a fixed 5,000-sample subset of the block-test set (about ±0.6 points of sampling error).</p>
+  <div class="variants" id="variantlist"></div>
+</section>
+
+<section id="results" class="wrap">
+  <h2>Results explorer</h2>
+  <p class="note">Every value is read from <code>data.js</code>, which <code>site/build_data.py</code> generates from the committed run files. Bars and points show the mean over 3 seeds; hover for ± std (population std) and per-seed values.</p>
+  <div class="legend" id="legend"></div>
+
+  <h3>1 · Accuracy drops as the test moves away from the training data</h3>
+  <div class="chart" id="c-heldout"></div>
+  <details><summary>Show as table</summary><div id="t-heldout"></div></details>
+
+  <h3>2 · Accuracy under attack</h3>
+  <div class="seg" id="attack-tabs" role="tablist">
+    <button class="on" data-a="pgd_linf">PGD L<sub>∞</sub></button><button data-a="fgsm">FGSM</button><button data-a="pgd_l2">PGD L<sub>2</sub></button>
+  </div>
+  <div class="chart" id="c-attack"></div>
+  <p class="note" id="attack-note"></p>
+  <details><summary>Show as table</summary><div id="t-attack"></div></details>
+
+  <h3>3 · Natural perturbations (Kaggle block-test, full set)</h3>
+  <div id="c-natural"></div>
+  <p class="note">Rotations are applied in normalised image coordinates and ignore the aspect ratio (approximate). Colour darkness encodes accuracy.</p>
+
+  <h3>4 · Does the split matter?</h3>
+  <div id="c-split"></div>
+</section>
+
+<section id="heatmaps" class="wrap">
+  <h2>Heatmaps</h2>
+  <h3>Confusion matrix, Kaggle block-test (seed 42)</h3>
+  <div class="seg" id="cm-tabs"><button class="on" data-m="baseline">Baseline</button><button data-m="augadv">Shipped (aug + PGD-AT)</button></div>
+  <div id="c-cm" class="heat"></div>
+  <p class="note">Rows are the true letter, columns the prediction. Each row is normalised to 100 %; colour is the square root of the row fraction so small confusions stay visible. <i>spc</i> = space. Hover a cell for the count.</p>
+
+  <h3>Per-letter recall of the baseline on every test set (seed 42)</h3>
+  <div id="c-recall" class="heat"></div>
+  <p class="note">Blank = the set has no samples of that letter (the webcam sets cover A–Z only). Several letters get zero recall on other signers and on the webcam; the cause is not established. <i>J</i> and <i>Z</i> are motion letters classified from single frames.</p>
+</section>
+
+<section id="features" class="wrap">
+  <h2>Features of the application</h2>
+  <div class="cards">
+    <div class="card"><h4>Desktop GUI</h4><p>Tkinter app: live webcam, landmark overlay, confidence threshold with majority vote, sentence builder, speech output, Clear / Speak / Save / History.</p></div>
+    <div class="card"><h4>Word suggestions</h4><p>Next-word suggestions from a pretrained distilgpt2 (unmodified, not evaluated).</p></div>
+    <div class="card"><h4>Web app (MERN)</h4><p>Accounts, saved transcripts, history, daily goal, admin panel, ASL alphabet reference. Runs locally with MongoDB; it is not hosted, because the recogniser lives in the desktop app.</p></div>
+    <div class="card"><h4>Reproducible pipeline</h4><p>Landmark extraction with image ids, seeded training, evaluation, attacks and report generation, all from the commands in the README.</p></div>
+    <div class="card"><h4>Security hardening</h4><p>Bcrypt passwords, 1-day JWTs, rate-limited auth, plain-string validation against NoSQL injection, secrets from environment only. <code>npm audit</code>: 0 known vulnerabilities (checked 2026-11-25).</p></div>
+    <div class="card"><h4>Tested end to end</h4><p>18/18 browser checks against a real server, database and desktop launch. See the <a href="https://github.com/nischalk17/Sign2Voice_Final/blob/main/docs/TEST_REPORT.md">test report</a>.</p></div>
+  </div>
+  <div class="shots">
+    <figure><img src="assets/sign-in.png" alt="Sign-in page of the web app" loading="lazy"><figcaption>Web app: sign-in page (example data)</figcaption></figure>
+    <figure><img src="assets/dashboard.png" alt="Dashboard of the web app" loading="lazy"><figcaption>Web app: dashboard (example data)</figcaption></figure>
+  </div>
+</section>
+
+<section id="limits" class="wrap">
+  <h2>Limitations</h2>
+  <ul class="plain">
+    <li>The webcam data comes from <b>one person</b> in two lighting set-ups. It tests set-up robustness, not new signers.</li>
+    <li>The block split assumes Kaggle image numbers follow video order (checked, see above).</li>
+    <li>Attacks are white-box PGD-20 on a 5,000-sample subset, in landmark space only. No adaptive attacks, no certification; treat the numbers as upper bounds on true robustness.</li>
+    <li>Letters D, N, T and Z get zero recall on the external set, and about 10 letters on the webcam sets. The cause is not established.</li>
+    <li>Three seeds: differences below about one standard deviation should not be interpreted. Held-out set sizes are small (n = 1,286; 2,838; 3,481).</li>
+    <li>Word suggestions were not evaluated. The ASL chart in the web app is public domain (Cwterp, via Wikimedia Commons).</li>
+  </ul>
+  <p>Full write-ups: <a href="https://github.com/nischalk17/Sign2Voice_Final/blob/main/docs/ROBUSTNESS.md">ROBUSTNESS.md</a> · <a href="https://github.com/nischalk17/Sign2Voice_Final/blob/main/docs/PROJECT_SUMMARY.md">PROJECT_SUMMARY.md</a> · <a href="https://github.com/nischalk17/Sign2Voice_Final">source code (MIT)</a>.</p>
+</section>
+</main>
+
+<footer><div class="wrap">Final Year Research Project by Nischal Dhoj Kunwar. Code under the MIT licence; datasets, MediaPipe and distilgpt2 keep their own licences.</div></footer>
+<div id="tip" role="tooltip"></div>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
