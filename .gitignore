@@ -53,3 +53,12 @@ ml/runs/*/split.npz
 *.log
 docs/STUDY_GUIDE.md
 ml/runs/DONE*
+
+# The 2025 original report contains a real-looking test login in its test tables: keep it local.
+# The updated 2026 report is published. Its build sources stay local (README.txt there says so).
+/Nischal Final Defense .pdf
+
+/report_build/
+# Personal defence prep (kept local)
+docs/PRESENTATION.md
+docs/Sign2Voice_Defence_Slides.pptx
