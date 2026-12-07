@@ -8,9 +8,9 @@ Real-time American Sign Language (ASL) fingerspelling recognition. A webcam fram
 
 > **Read this first: what the numbers mean.** The original version of this project reported 99.15 % "on unseen data".
 > That figure came from a *random* split of one dataset made of near-duplicate video frames, so it is leaky. This repo now
-> measures the same model properly. On a leakage-aware split it gets about 96.7 %, on 5 other signers about 71 %, and on a
-> real webcam only about 45-53 %. Those are the numbers to trust. Full details: [Results](#results) and
-> [`docs/ROBUSTNESS.md`](docs/ROBUSTNESS.md).
+> measures it properly. On a leakage-aware split the baseline gets about 96.7 %, on 5 other signers about 71 %, and on a
+> real webcam only about 45-51 %. The shipped model gets 95.9 %, 78.1 % and 49-51 %. Those are the numbers to trust.
+> Full details: [Results](#results) and [`docs/ROBUSTNESS.md`](docs/ROBUSTNESS.md).
 
 **Project page with an interactive results explorer and heatmaps:** <https://nischalk17.github.io/Sign2Voice_Final/> (source in [`site/`](site/), numbers generated from the committed run files by `python site/build_data.py`).
 
